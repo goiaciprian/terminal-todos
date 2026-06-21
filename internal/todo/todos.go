@@ -31,6 +31,11 @@ func Count() (int64, error) {
 	return queries.CountTodos(ctx)
 }
 
+func CountUncompleted() (int64, error) {
+	ctx := context.Background()
+	return queries.CountUncompletedTodos(ctx)
+}
+
 func CloseDb() {
 	defer db.Close()
 }

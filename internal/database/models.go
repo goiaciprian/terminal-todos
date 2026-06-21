@@ -10,10 +10,11 @@ import (
 )
 
 type Todo struct {
-	ID          int64
-	Title       string
-	Description sql.NullString
-	CreatedAt   time.Time
-	Completed   sql.NullInt64
-	CompletedAt sql.NullTime
+	ID               int64
+	Title            string
+	Description      sql.NullString
+	CreatedAt        time.Time
+	Completed        sql.NullInt64
+	CompletedAt      sql.NullTime
+	NotificationTime sql.NullTime
 }

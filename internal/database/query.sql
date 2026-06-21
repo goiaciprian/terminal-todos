@@ -1,6 +1,9 @@
 -- name: CountTodos :one
 select count(*) from todos;
 
+-- name: CountUncompletedTodos :one
+select count(*) from todos where completed = 0;
+
 -- name: GetTodosById :one
 select * from todos where id = ?;
 

@@ -6,3 +6,5 @@ create table if not exists todos(
 	completed integer default (0),
 	completed_at timestamp
 );
+
+alter table todos ADD column notification_time timestamp;

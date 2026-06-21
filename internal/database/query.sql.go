@@ -15,7 +15,7 @@ update todos
 set completed = 1,
 completed_at = datetime('now', 'localtime')
 where id = ?
-returning id, title, description, created_at, completed, completed_at
+returning id, title, description, created_at, completed, completed_at, notification_time
 `
 
 func (q *Queries) CompleteTodo(ctx context.Context, id int64) (Todo, error) {
@@ -28,6 +28,7 @@ func (q *Queries) CompleteTodo(ctx context.Context, id int64) (Todo, error) {
 		&i.CreatedAt,
 		&i.Completed,
 		&i.CompletedAt,
+		&i.NotificationTime,
 	)
 	return i, err
 }
@@ -43,10 +44,21 @@ func (q *Queries) CountTodos(ctx context.Context) (int64, error) {
 	return count, err
 }
 
+const countUncompletedTodos = `-- name: CountUncompletedTodos :one
+select count(*) from todos where completed = 0
+`
+
+func (q *Queries) CountUncompletedTodos(ctx context.Context) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countUncompletedTodos)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createTodo = `-- name: CreateTodo :one
 insert into todos (title, description)
 values (?, ?)
-returning id, title, description, created_at, completed, completed_at
+returning id, title, description, created_at, completed, completed_at, notification_time
 `
 
 type CreateTodoParams struct {
@@ -64,6 +76,7 @@ func (q *Queries) CreateTodo(ctx context.Context, arg CreateTodoParams) (Todo, e
 		&i.CreatedAt,
 		&i.Completed,
 		&i.CompletedAt,
+		&i.NotificationTime,
 	)
 	return i, err
 }
@@ -71,7 +84,7 @@ func (q *Queries) CreateTodo(ctx context.Context, arg CreateTodoParams) (Todo, e
 const deleteTodo = `-- name: DeleteTodo :one
 delete from todos
 where id = ?
-returning id, title, description, created_at, completed, completed_at
+returning id, title, description, created_at, completed, completed_at, notification_time
 `
 
 func (q *Queries) DeleteTodo(ctx context.Context, id int64) (Todo, error) {
@@ -84,12 +97,13 @@ func (q *Queries) DeleteTodo(ctx context.Context, id int64) (Todo, error) {
 		&i.CreatedAt,
 		&i.Completed,
 		&i.CompletedAt,
+		&i.NotificationTime,
 	)
 	return i, err
 }
 
 const getTodosById = `-- name: GetTodosById :one
-select id, title, description, created_at, completed, completed_at from todos where id = ?
+select id, title, description, created_at, completed, completed_at, notification_time from todos where id = ?
 `
 
 func (q *Queries) GetTodosById(ctx context.Context, id int64) (Todo, error) {
@@ -102,6 +116,7 @@ func (q *Queries) GetTodosById(ctx context.Context, id int64) (Todo, error) {
 		&i.CreatedAt,
 		&i.Completed,
 		&i.CompletedAt,
+		&i.NotificationTime,
 	)
 	return i, err
 }
@@ -111,7 +126,7 @@ update todos
 set completed = 0,
 completed_at = null
 where id = ?
-returning id, title, description, created_at, completed, completed_at
+returning id, title, description, created_at, completed, completed_at, notification_time
 `
 
 func (q *Queries) UncompleteTodo(ctx context.Context, id int64) (Todo, error) {
@@ -124,6 +139,7 @@ func (q *Queries) UncompleteTodo(ctx context.Context, id int64) (Todo, error) {
 		&i.CreatedAt,
 		&i.Completed,
 		&i.CompletedAt,
+		&i.NotificationTime,
 	)
 	return i, err
 }
@@ -133,7 +149,7 @@ update todos
 set title = ?,
 description = ?
 where id = ?
-returning id, title, description, created_at, completed, completed_at
+returning id, title, description, created_at, completed, completed_at, notification_time
 `
 
 type UpdateTodoParams struct {
@@ -152,6 +168,7 @@ func (q *Queries) UpdateTodo(ctx context.Context, arg UpdateTodoParams) (Todo, e
 		&i.CreatedAt,
 		&i.Completed,
 		&i.CompletedAt,
+		&i.NotificationTime,
 	)
 	return i, err
 }

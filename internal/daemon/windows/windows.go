@@ -12,7 +12,9 @@ import (
 	"golang.org/x/sys/windows/svc/eventlog"
 )
 
-type service struct{}
+type service struct {
+	isUncompletedEnabled bool
+}
 
 var wlog debug.Log
 
@@ -20,8 +22,14 @@ func (m *service) Execute(args []string, r <-chan svc.ChangeRequest, status chan
 
 	const cmdsAccepted = svc.AcceptStop | svc.AcceptShutdown | svc.AcceptPauseAndContinue
 
-	tick, err := cronticker.NewTicker("15/30 */1 * * *")
-	if err != nil{
+	uncompletedTick, err := cronticker.NewTicker("*/2 * * * *") // tick at 15 and 45 every hour
+	if err != nil {
+		wlog.Error(1, fmt.Sprintf("error ticker #%s", err.Error()))
+		m.isUncompletedEnabled = false
+	}
+
+	mainTick, err := cronticker.NewTicker("*/1 * * * *") // tick every minute
+	if err != nil {
 		wlog.Error(1, fmt.Sprintf("error ticker #%s", err.Error()))
 		return false, 1
 	}
@@ -33,16 +41,27 @@ func (m *service) Execute(args []string, r <-chan svc.ChangeRequest, status chan
 loop:
 	for {
 		select {
-		case <-tick.C:
-			todosCount, err := todo.Count()
-			if err != nil {
-				wlog.Error(1, err.Error())
-				wlog.Error(1, "[cron] error reading todos")
-			}
-			wlog.Info(1, fmt.Sprintf("[cron] %d found todos", todosCount))
-			if todosCount != 0 {
-				notification.SendReminder(fmt.Sprintf("You have %d todos uncompleted", todosCount))
-			}
+		case <-mainTick.C:
+			select {
+			case <-uncompletedTick.C:
+				if m.isUncompletedEnabled {
+					todosCount, err := todo.CountUncompleted()
+					if err != nil {
+						wlog.Error(1, err.Error())
+						wlog.Error(1, "[cron] error reading todos")
+					}
+					wlog.Info(1, fmt.Sprintf("[cron] %d found todos", todosCount))
+					if todosCount != 0 {
+						notification.SendReminder(fmt.Sprintf("You have %d todos uncompleted", todosCount))
+					}
+				} else {
+					wlog.Info(1, "[cron] skipped uncompleted")
+				}
+			default:
+				wlog.Info(1, "[cron] no check needed")
+			} // end uncompleted handler
+
+
 		case c := <-r:
 			switch c.Cmd {
 			case svc.Interrogate:
@@ -79,12 +98,12 @@ func RunService(name string, isDebug bool) {
 	}
 
 	if isDebug {
-		err := debug.Run(name, &service{})
+		err := debug.Run(name, &service{isUncompletedEnabled: true })
 		if err != nil {
 			wlog.Error(1, fmt.Sprintf("Error running service in debug mode. \n %s", err.Error()))
 		}
 	} else {
-		err := svc.Run(name, &service{})
+		err := svc.Run(name, &service{isUncompletedEnabled: true})
 		if err != nil {
 			wlog.Error(1, fmt.Sprintf("Error running service in Service Control mode. \n %s", err.Error()))
 		}

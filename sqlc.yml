@@ -1,8 +1,12 @@
 version: "2"
+cloud:
+  project: '01JK8WDQCCY5S84TEBBYP527WA'
 sql:
   - engine: 'sqlite'
     queries: "./internal/database/query.sql"
     schema: "./internal/database/schema.sql"
+    database:
+      managed: true
     gen:
       go:
         package: "database"
